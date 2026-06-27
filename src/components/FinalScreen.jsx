@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { Trophy, ShoppingBag, RotateCcw, Gift, Sparkles } from 'lucide-react'
 import RecipientAvatar from './RecipientAvatar'
+import Confetti from './Confetti'
+import GiftImage from './GiftImage'
 import { getPersonaSummary } from '../utils/recommendationEngine'
 
 function FinalScreen({ favorites, shortlist, profile, onRestart }) {
@@ -37,6 +39,7 @@ function FinalScreen({ favorites, shortlist, profile, onRestart }) {
 
   return (
     <div className="screen final-screen">
+      <Confetti count={100} />
       <div className="final-sparkles">
         <Sparkles size={28} className="sparkle-icon" />
       </div>
@@ -57,7 +60,7 @@ function FinalScreen({ favorites, shortlist, profile, onRestart }) {
             style={{ animationDelay: `${index * 0.1}s` }}
           >
             <div className="final-rank">{index + 1}</div>
-            <img src={gift.image} alt={gift.name} className="final-gift-image" />
+            <GiftImage gift={gift} className="final-gift-image" />
             <div className="final-gift-info">
               <h3 className="final-gift-name">{gift.name}</h3>
               <div className="final-gift-details">

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Sparkles, ArrowRight } from 'lucide-react'
 import RecipientAvatar from './RecipientAvatar'
+import Confetti from './Confetti'
 import { getPersonaSummary } from '../utils/recommendationEngine'
 import { relationships, hobbies, vibes, occasions } from '../data/avatarTraits'
 
@@ -17,6 +18,7 @@ function PersonaRevealScreen({ profile, onStart }) {
 
   return (
     <div className="screen persona-reveal-screen">
+      <Confetti count={90} />
       <div className="persona-reveal-sparkles">
         <Sparkles className="sparkle-icon" size={32} />
       </div>
@@ -24,6 +26,7 @@ function PersonaRevealScreen({ profile, onStart }) {
       <RecipientAvatar persona={profile} size="large" pulse />
 
       <div className="persona-reveal-card slide-in">
+        <p className="persona-reveal-kicker">Character unlocked</p>
         <h1 className="persona-reveal-title">
           {displayName ? `${displayName} is ready!` : "They're ready!"}
         </h1>

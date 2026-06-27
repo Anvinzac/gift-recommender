@@ -30,7 +30,8 @@ export function buildProfileFromPersona(persona) {
 
   const hobbies = persona.hobbies || []
   const outfitTier = persona.outfitStyle ? getOutfitBudgetTier(persona.outfitStyle) : null
-  const budgetTier = outfitTier || persona.budgetTier || 'medium'
+  // An explicit budget choice always wins; outfit only suggests a tier.
+  const budgetTier = persona.budgetTier || outfitTier || 'medium'
   const budget = persona.budget ?? budgetMap[budgetTier] ?? 150
   const age = persona.age ?? ageMap[persona.ageRange] ?? 30
   const favoriteColor = GIFT_COLOR_MAP[persona.favoriteColor] || persona.favoriteColor || 'blue'
@@ -78,7 +79,9 @@ export function scoreGift(gift, profile, tasteVector = EMPTY_TASTE_VECTOR) {
 export function getMatchPercent(gift, profile, tasteVector = EMPTY_TASTE_VECTOR) {
   const raw = scoreGift(gift, profile, tasteVector)
   if (raw < 0) return 0
-  return Math.min(99, Math.round(55 + raw * 0.35))
+  // Less compression + a stable per-gift jitter so scores feel varied, not all 99%.
+  const jitter = (gift.id * 7) % 5
+  return Math.max(58, Math.min(98, Math.round(52 + raw * 0.24 + jitter)))
 }
 
 export function getMatchReason(gift, profile) {

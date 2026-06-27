@@ -15,6 +15,8 @@ if (typeof window !== 'undefined' && localStorage.getItem('gift-app-version') !=
   localStorage.setItem('gift-app-version', APP_VERSION)
 }
 
+const SHORTLIST_MAX = 5
+
 function App() {
   const saved = loadSession()
 
@@ -57,11 +59,26 @@ function App() {
     setCurrentScreen('explore')
   }, [])
 
-  const handleFavoriteToggle = useCallback((gift) => {
-    setFavorites((prev) => {
-      const isFav = prev.some((g) => g.id === gift.id)
-      if (isFav) return prev.filter((g) => g.id !== gift.id)
+  const handleAddToShortlist = useCallback((gift) => {
+    setShortlist((prev) => {
+      if (prev.some((g) => g.id === gift.id)) return prev
+      if (prev.length >= SHORTLIST_MAX) return prev
       return [...prev, gift]
+    })
+    setFavorites((prev) => {
+      if (prev.some((g) => g.id === gift.id)) return prev
+      return [...prev, gift]
+    })
+  }, [])
+
+  const handleSwapShortlist = useCallback((removeGift, addGift) => {
+    setShortlist((prev) => {
+      const without = prev.filter((g) => g.id !== removeGift.id)
+      return [...without, addGift]
+    })
+    setFavorites((prev) => {
+      const without = prev.filter((g) => g.id !== removeGift.id)
+      return [...without, addGift]
     })
   }, [])
 
@@ -73,7 +90,12 @@ function App() {
     setShortlist((prev) => {
       const existing = new Set(prev.map((g) => g.id))
       const newItems = keptGifts.filter((g) => !existing.has(g.id))
-      return [...prev, ...newItems]
+      return [...prev, ...newItems].slice(0, SHORTLIST_MAX)
+    })
+    setFavorites((prev) => {
+      const existing = new Set(prev.map((g) => g.id))
+      const newItems = keptGifts.filter((g) => !existing.has(g.id))
+      return [...prev, ...newItems].slice(0, SHORTLIST_MAX)
     })
     setHitList((prev) => {
       const existing = new Set(prev.map((g) => g.id))
@@ -105,10 +127,10 @@ function App() {
     <div className="app">
       {showProgress && <JourneyProgress currentScreen={currentScreen} />}
 
-      {currentScreen === 'persona' && (
+      {currentScreen === 'persona' ? (
         <PersonaBuilder onComplete={handlePersonaComplete} />
-      )}
-
+      ) : (
+        <main className="app-main">
       {currentScreen === 'reveal' && userProfile && (
         <PersonaRevealScreen profile={userProfile} onStart={handleRevealStart} />
       )}
@@ -126,14 +148,14 @@ function App() {
         <DiscoveryScreen
           profile={userProfile}
           tasteVector={tasteVector}
-          favorites={favorites}
           shortlist={shortlist}
           calibrationLikes={calibrationLikes}
-          onFavoriteToggle={handleFavoriteToggle}
+          onAddToShortlist={handleAddToShortlist}
+          onRemoveFromShortlist={handleRemoveFromShortlist}
+          onSwapShortlist={handleSwapShortlist}
           onDislike={handleDislike}
           onFinal={() => setCurrentScreen('final')}
           onSpeedRound={() => setCurrentScreen('speed')}
-          onRemoveFromShortlist={handleRemoveFromShortlist}
         />
       )}
 
@@ -153,6 +175,8 @@ function App() {
           profile={userProfile}
           onRestart={handleRestart}
         />
+      )}
+        </main>
       )}
     </div>
   )

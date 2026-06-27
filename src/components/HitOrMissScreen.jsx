@@ -1,6 +1,8 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { Heart, X, Zap, Timer, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react'
 import { getSpeedRoundDeck } from '../utils/recommendationEngine'
+import Confetti from './Confetti'
+import GiftImage from './GiftImage'
 
 const CARDS_PER_ROUND = 10
 const TIMER_SECONDS = 5
@@ -82,13 +84,16 @@ function HitOrMissScreen({ profile, tasteVector, onComplete, onBack }) {
   if (finished) {
     return (
       <div className="screen hitormiss-screen">
+        {kept.length > 0 && <Confetti count={70} />}
         <div className="hitormiss-results fade-in">
           <div className="hitormiss-results-icon">
             <Zap size={48} />
           </div>
-          <h1>Speed Round Complete!</h1>
+          <h1>Speed Round Complete! ⚡</h1>
           <p className="hitormiss-results-subtitle">
-            {kept.length} gifts added to your shortlist
+            {kept.length > 0
+              ? `${kept.length} fresh ${kept.length === 1 ? 'pick' : 'picks'} added to your shortlist 🎉`
+              : 'Tough crowd! Nothing made the cut this round.'}
           </p>
           <div className="hitormiss-results-stats">
             <div className="hitormiss-stat hit-stat">
@@ -145,7 +150,7 @@ function HitOrMissScreen({ profile, tasteVector, onComplete, onBack }) {
             />
           </div>
           <div className="hitormiss-card-image-wrap">
-            <img src={currentGift.image} alt={currentGift.name} className="hitormiss-card-image" />
+            <GiftImage gift={currentGift} className="hitormiss-card-image" />
             <div className="hitormiss-card-image-overlay" />
           </div>
           <div className="hitormiss-card-body">

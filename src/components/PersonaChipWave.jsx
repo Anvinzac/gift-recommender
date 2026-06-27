@@ -1,5 +1,5 @@
 import React from 'react'
-import { Check, ArrowRight } from 'lucide-react'
+import { Check } from 'lucide-react'
 
 function PersonaChipWave({
   prompt,
@@ -10,13 +10,9 @@ function PersonaChipWave({
   mode = 'single',
   minSelect = 1,
   maxSelect = 1,
-  onContinue,
-  onBack,
-  showBack = false,
   chipType = 'default',
 }) {
   const selectedArr = Array.isArray(selected) ? selected : selected ? [selected] : []
-  const canContinue = selectedArr.length >= minSelect
 
   const handleChipClick = (chipId) => {
     if (mode === 'single') {
@@ -68,22 +64,6 @@ function PersonaChipWave({
           Pick {minSelect}{maxSelect > minSelect ? `–${maxSelect}` : ''} ({selectedArr.length} selected)
         </p>
       )}
-
-      <div className="persona-wave-actions">
-        {showBack && (
-          <button type="button" className="persona-back-btn" onClick={onBack}>
-            Back
-          </button>
-        )}
-        <button
-          type="button"
-          className="continue-btn persona-continue-btn"
-          onClick={onContinue}
-          disabled={!canContinue}
-        >
-          Continue <ArrowRight size={18} />
-        </button>
-      </div>
     </div>
   )
 }

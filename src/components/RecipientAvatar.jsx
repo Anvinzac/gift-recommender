@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react'
 import { generateAvatarSvg } from '../utils/personaToAvatar'
 
-const SIZES = { large: 200, small: 64 }
+const SIZES = { large: 200, small: 48 }
 
-function RecipientAvatar({ persona = {}, size = 'large', pulse = false }) {
+function RecipientAvatar({ persona = {}, size = 'large', pulse = false, showBadge = true }) {
   const px = SIZES[size] || SIZES.large
   const sizeClass = size === 'small' ? 'avatar-small' : 'avatar-large'
 
@@ -24,7 +24,7 @@ function RecipientAvatar({ persona = {}, size = 'large', pulse = false }) {
           aria-label="Gift recipient avatar"
         />
       </div>
-      {persona.budgetTier && (
+      {showBadge && persona.budgetTier && (
         <div className="avatar-budget-badge">
           {persona.budgetTier === 'low' ? '$' : persona.budgetTier === 'medium' ? '$$' : '$$$'}
         </div>

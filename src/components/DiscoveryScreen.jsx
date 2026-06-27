@@ -1,68 +1,80 @@
 import React, { useState, useMemo, useCallback } from 'react'
-import { Heart, X, Zap, ChevronDown, ChevronUp } from 'lucide-react'
+import { Zap } from 'lucide-react'
 import { categories } from '../data/gifts'
 import RecipientAvatar from './RecipientAvatar'
-import ShortlistTray from './ShortlistTray'
-import {
-  filterGifts,
-  getMatchPercent,
-  getMatchReason,
-  getRelatedGifts,
-  getRecipientDisplayName,
-} from '../utils/recommendationEngine'
+import ShortlistTray, { SHORTLIST_MAX } from './ShortlistTray'
+import AnimatedGiftGrid from './AnimatedGiftGrid'
+import ShortlistSwapSheet from './ShortlistSwapSheet'
+import { filterGifts, getRecipientDisplayName } from '../utils/recommendationEngine'
 
 const LIKES_NEEDED = 3
 
 function DiscoveryScreen({
   profile,
   tasteVector,
-  favorites,
+  shortlist,
   calibrationLikes,
-  onFavoriteToggle,
+  onAddToShortlist,
+  onRemoveFromShortlist,
+  onSwapShortlist,
   onDislike,
   onFinal,
   onSpeedRound,
-  onRemoveFromShortlist,
-  shortlist,
 }) {
   const [selectedCategory, setSelectedCategory] = useState('all')
-  const [expandedReason, setExpandedReason] = useState(null)
-  const [curiosityGift, setCuriosityGift] = useState(null)
+  const [shortlistExpanded, setShortlistExpanded] = useState(false)
+  const [swapCandidate, setSwapCandidate] = useState(null)
+  const [rotateGiftId, setRotateGiftId] = useState(null)
 
-  const filteredGifts = useMemo(
+  const pool = useMemo(
     () => filterGifts(profile, tasteVector, { category: selectedCategory }),
     [profile, tasteVector, selectedCategory]
   )
 
-  const curiosityRow = useMemo(() => {
-    if (!curiosityGift) return []
-    const excludeIds = favorites.map((g) => g.id)
-    return getRelatedGifts(curiosityGift, profile, tasteVector, excludeIds, 4)
-  }, [curiosityGift, profile, tasteVector, favorites])
+  const shortlistIds = useMemo(() => new Set(shortlist.map((g) => g.id)), [shortlist])
+  const blockedIds = useMemo(() => {
+    const ids = new Set(shortlistIds)
+    tasteVector.dislikedIds?.forEach((id) => ids.add(id))
+    return ids
+  }, [shortlistIds, tasteVector.dislikedIds])
 
-  const totalLikes = favorites.length + (shortlist?.length || 0)
-  const canSeeTop3 = totalLikes >= LIKES_NEEDED ||
-    (calibrationLikes >= 5 && favorites.length >= 2)
+  const canSeeTop3 = shortlist.length >= LIKES_NEEDED ||
+    (calibrationLikes >= 5 && shortlist.length >= 2)
 
-  const handleFavorite = useCallback((gift) => {
-    const wasFavorite = favorites.some((g) => g.id === gift.id)
-    onFavoriteToggle(gift)
-    if (!wasFavorite) {
-      setCuriosityGift(gift)
+  const leastPriority = shortlist.length > 0 ? shortlist[shortlist.length - 1] : null
+
+  const handleRequestShortlist = useCallback((gift) => {
+    if (shortlistIds.has(gift.id)) {
+      onRemoveFromShortlist(gift)
+      return 'removed'
     }
-  }, [favorites, onFavoriteToggle])
+    if (shortlist.length >= SHORTLIST_MAX) {
+      setSwapCandidate(gift)
+      return 'blocked'
+    }
+    onAddToShortlist(gift)
+    return 'added'
+  }, [shortlist, shortlistIds, onAddToShortlist, onRemoveFromShortlist])
 
-  const isFavorite = (giftId) => favorites.some((g) => g.id === giftId)
+  const handleSwap = useCallback(() => {
+    if (swapCandidate && leastPriority) {
+      onSwapShortlist(leastPriority, swapCandidate)
+      setRotateGiftId(swapCandidate.id)
+      setSwapCandidate(null)
+    }
+  }, [swapCandidate, leastPriority, onSwapShortlist])
 
   const recipientLabel = getRecipientDisplayName(profile)
 
   return (
-    <div className="screen discovery-screen explore-screen">
+    <div className="screen discovery-screen explore-screen rush-screen">
       <div className="explore-header">
-        <RecipientAvatar persona={profile} size="small" />
+        <div className="explore-header-avatar">
+          <RecipientAvatar persona={profile} size="small" showBadge={false} />
+        </div>
         <div className="explore-header-text">
           <h2>Picked for {recipientLabel}</h2>
-          <p>{filteredGifts.length} gifts match their vibe</p>
+          <p>{pool.length} gifts in the rush pool</p>
         </div>
       </div>
 
@@ -79,81 +91,19 @@ function DiscoveryScreen({
         ))}
       </div>
 
-      {curiosityRow.length > 0 && (
-        <div className="curiosity-row fade-in">
-          <h3 className="curiosity-title">Because you liked {curiosityGift?.name}</h3>
-          <div className="curiosity-scroll">
-            {curiosityRow.map((gift) => (
-              <div key={gift.id} className="curiosity-card">
-                <img src={gift.image} alt={gift.name} />
-                <span className="curiosity-name">{gift.name}</span>
-                <span className="curiosity-price">${gift.price}</span>
-                <button
-                  type="button"
-                  className={`curiosity-heart ${isFavorite(gift.id) ? 'active' : ''}`}
-                  onClick={() => handleFavorite(gift)}
-                >
-                  <Heart size={14} fill={isFavorite(gift.id) ? 'currentColor' : 'none'} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="gift-grid explore-grid">
-        {filteredGifts.map((gift, index) => {
-          const matchPct = getMatchPercent(gift, profile, tasteVector)
-          const reason = getMatchReason(gift, profile)
-          const isHero = index === 0
-
-          return (
-            <div
-              key={gift.id}
-              className={`gift-card explore-card ${isHero ? 'hero-card' : ''} fade-in`}
-              style={{ animationDelay: `${(index % 6) * 0.05}s` }}
-            >
-              <div className="gift-image-wrap">
-                <img src={gift.image} alt={gift.name} className="gift-image" />
-                <span className="match-badge">{matchPct}% match</span>
-              </div>
-              <div className="gift-content">
-                <h4 className="gift-name">{gift.name}</h4>
-                <div className="gift-meta">
-                  <span className="gift-price">${gift.price}</span>
-                  <span className="gift-popularity">{gift.popularity}% popular</span>
-                </div>
-                <button
-                  type="button"
-                  className="why-gift-btn"
-                  onClick={() => setExpandedReason(expandedReason === gift.id ? null : gift.id)}
-                >
-                  Why this gift?
-                  {expandedReason === gift.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                </button>
-                {expandedReason === gift.id && (
-                  <p className="why-gift-text fade-in">{reason}</p>
-                )}
-                <div className="gift-actions">
-                  <button
-                    type="button"
-                    className={`gift-action-btn btn-bookmark ${isFavorite(gift.id) ? 'active' : ''}`}
-                    onClick={() => handleFavorite(gift)}
-                  >
-                    <Heart size={16} fill={isFavorite(gift.id) ? 'currentColor' : 'none'} />
-                  </button>
-                  <button
-                    type="button"
-                    className="gift-action-btn btn-dislike"
-                    onClick={() => onDislike(gift)}
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        })}
+      <div className="rush-grid-container">
+        <AnimatedGiftGrid
+          pool={pool}
+          blockedIds={blockedIds}
+          shortlistIds={shortlistIds}
+          shortlistPaused={shortlistExpanded}
+          profile={profile}
+          tasteVector={tasteVector}
+          onRequestShortlist={handleRequestShortlist}
+          onPass={onDislike}
+          rotateGiftId={rotateGiftId}
+          onRotated={() => setRotateGiftId(null)}
+        />
       </div>
 
       <button type="button" className="speed-round-fab" onClick={onSpeedRound} aria-label="Speed round">
@@ -162,16 +112,25 @@ function DiscoveryScreen({
       </button>
 
       <ShortlistTray
-        favorites={favorites}
         shortlist={shortlist}
         onRemove={onRemoveFromShortlist}
         onFinal={onFinal}
         canSeeTop3={canSeeTop3}
+        onExpandedChange={setShortlistExpanded}
       />
 
+      {swapCandidate && leastPriority && (
+        <ShortlistSwapSheet
+          incoming={swapCandidate}
+          outgoing={leastPriority}
+          onSwap={handleSwap}
+          onDismiss={() => setSwapCandidate(null)}
+        />
+      )}
+
       {!canSeeTop3 && (
-        <div className="explore-progress-hint">
-          Save {LIKES_NEEDED - totalLikes} more to unlock Top 3 picks
+        <div className="explore-progress-hint rush-hint">
+          Shortlist {LIKES_NEEDED - shortlist.length} more to unlock Top 3
         </div>
       )}
     </div>
